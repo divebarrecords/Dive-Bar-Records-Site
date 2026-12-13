@@ -8,6 +8,7 @@
   size-adjust:150%;
 }
 :root{
+  --legal-font: Georgia, "Times New Roman", Times, serif;
   --paper:#f8f7f3;
   --paper2:#ede7bc;
   --ink:#2d443e;
@@ -118,6 +119,25 @@ a{color:inherit;}
   background:var(--paper2); border:2px solid var(--ink); border-radius:14px;
   padding:14px 18px; margin:0 0 18px; font-size:0.92rem;
 }
+
+/* Clause text (section headings, paragraphs, lists, tables) is set in a conventional serif so
+   it reads as a formal document. The brand faces (plunct, Freya) stay on the page title, the
+   short-version box and the contents list. */
+.legal-inner{ font-family:var(--legal-font); }
+.legal h2{
+  font-family:var(--legal-font); font-weight:700; letter-spacing:0;
+  font-size:clamp(1.3rem, 3vw, 1.6rem); line-height:1.25;
+}
+.legal-inner a{ font-weight:400; }
+.legal th{ font-size:0.75rem; }
+.legal table{ font-size:0.88rem; }
+
+.summary, .toc{ font-family:'Freya', system-ui, sans-serif; }
+.summary h2{
+  font-family:"plunct", sans-serif; font-weight:400;
+  font-size:clamp(1.5rem, 3.4vw, 2rem); line-height:1.15; margin-top:0;
+}
+.summary a, .toc a{ font-weight:700; }
 
 /* Placeholders the business has to fill in before this goes live. Deliberately loud. */
 .todo{ background:var(--gold); color:var(--ink); font-weight:700; padding:1px 6px; border-radius:4px; }
