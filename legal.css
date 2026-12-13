@@ -1,0 +1,141 @@
+/* Shared styles for the legal pages (/privacy and /terms).
+   Palette is the locked one: paper, paper2, ink green, gold, red. No blue, no lavender.
+   Red is only ever used on paper, never on the ink green. */
+@font-face{
+  font-family:'Freya';
+  src:url('/freya.ttf') format('truetype');
+  font-weight:400; font-style:normal; font-display:swap;
+  size-adjust:150%;
+}
+:root{
+  --paper:#f8f7f3;
+  --paper2:#ede7bc;
+  --ink:#2d443e;
+  --gold:#D79922;
+  --red:#9a050b;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:
+    radial-gradient(ellipse 620px 480px at 10% 6%, rgba(215,153,34,0.055), transparent 60%),
+    radial-gradient(ellipse 700px 560px at 92% 96%, rgba(45,68,62,0.05), transparent 58%),
+    var(--paper);
+  color:var(--ink);
+  font-family:'Freya', system-ui, sans-serif;
+  font-size:1rem;
+  line-height:1.7;
+  overflow-x:hidden;
+}
+a{color:inherit;}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+}
+
+/* ---- masthead (same shape as the gigs page, no scroll script needed) ---- */
+.masthead{
+  position:sticky; top:0; z-index:200;
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  padding:16px 5%;
+  background:var(--paper);
+  border-bottom:2px solid var(--ink);
+}
+.logo-lockup{display:flex; align-items:center; gap:12px; text-decoration:none;}
+.logo-mark{ height:clamp(34px, 5vw, 46px); width:auto; }
+.logo-text{
+  font-family:"plunct", sans-serif;
+  font-size:clamp(1.3rem, 3vw, 1.9rem);
+  letter-spacing:-1px; color:var(--ink); white-space:nowrap;
+}
+.logo-lockup:hover .logo-text{ color:var(--red); }
+.back-link{
+  font-weight:700; font-size:0.72rem; text-transform:uppercase; letter-spacing:1.5px;
+  text-decoration:none; color:var(--ink); padding-bottom:4px; border-bottom:2px solid transparent;
+}
+.back-link::before{ content:"\2190  "; }
+.back-link:hover, .back-link:focus-visible{ border-bottom-color:var(--gold); }
+
+/* ---- page ---- */
+.legal-hero{ padding:56px 5% 28px; }
+.hero-tag{
+  font-style:italic; font-weight:700; font-size:0.95rem; letter-spacing:1px;
+  display:inline-block; margin-bottom:12px; text-transform:uppercase;
+}
+.hero-tag::before{ content:"\00bb  "; color:var(--red); }
+.legal-hero h1{
+  font-family:"plunct", sans-serif; font-weight:400;
+  font-size:clamp(2.2rem, 6vw, 3.6rem); line-height:1.08; max-width:18ch;
+}
+.legal-meta{
+  margin-top:18px; max-width:620px;
+  border-left:4px solid var(--gold); padding-left:18px;
+  font-size:0.9rem; opacity:0.9;
+}
+
+.legal{ padding:8px 5% 72px; }
+.legal-inner{ max-width:780px; }
+
+.summary{
+  background:var(--paper2); border:2px solid var(--ink);
+  border-radius:24px 8px 24px 8px; box-shadow:5px 6px 0 var(--gold);
+  padding:22px 24px; margin:0 0 36px;
+}
+.summary h2{ margin-top:0; }
+.summary ul{ margin-bottom:0; }
+
+.toc{ margin:0 0 36px; font-size:0.9rem; }
+.toc strong{ display:block; text-transform:uppercase; letter-spacing:1.5px; font-size:0.72rem; margin-bottom:8px; }
+.toc ol{ columns:2; column-gap:32px; padding-left:1.4em; }
+.toc li{ margin-bottom:4px; break-inside:avoid; }
+@media (max-width:640px){ .toc ol{ columns:1; } }
+
+.legal h2{
+  font-family:"plunct", sans-serif; font-weight:400;
+  font-size:clamp(1.5rem, 3.4vw, 2rem); line-height:1.15;
+  margin:44px 0 14px; scroll-margin-top:96px;
+}
+.legal h3{
+  font-weight:700; font-size:1rem; letter-spacing:0.5px;
+  margin:26px 0 8px; scroll-margin-top:96px;
+}
+.legal p{ margin:0 0 14px; }
+.legal ul, .legal ol{ margin:0 0 14px; padding-left:1.4em; }
+.legal li{ margin-bottom:6px; }
+.legal a{ font-weight:700; text-decoration:underline; text-decoration-color:var(--gold); text-decoration-thickness:2px; text-underline-offset:3px; }
+.legal a:hover, .legal a:focus-visible{ color:var(--red); }
+.legal a:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+
+.clause-num{ font-weight:700; margin-right:6px; }
+
+.table-wrap{ overflow-x:auto; margin:0 0 22px; border:2px solid var(--ink); border-radius:14px; background:var(--paper); }
+.legal table{ border-collapse:collapse; width:100%; min-width:620px; font-size:0.85rem; line-height:1.5; }
+.legal th, .legal td{ padding:10px 12px; text-align:left; vertical-align:top; border-bottom:1px solid rgba(45,68,62,0.25); }
+.legal th{ background:var(--paper2); font-size:0.72rem; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid var(--ink); }
+.legal tr:last-child td{ border-bottom:0; }
+
+.callout{
+  background:var(--paper2); border:2px solid var(--ink); border-radius:14px;
+  padding:14px 18px; margin:0 0 18px; font-size:0.92rem;
+}
+
+/* Placeholders the business has to fill in before this goes live. Deliberately loud. */
+.todo{ background:var(--gold); color:var(--ink); font-weight:700; padding:1px 6px; border-radius:4px; }
+
+footer{
+  border-top:2px solid var(--ink);
+  padding:32px 5%;
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 24px;
+  font-weight:700; font-size:0.7rem; letter-spacing:1px; color:var(--ink);
+}
+footer nav{ display:flex; flex-wrap:wrap; gap:6px 18px; }
+footer a{ text-decoration:none; border-bottom:2px solid transparent; }
+footer a:hover, footer a:focus-visible{ border-bottom-color:var(--gold); }
+
+@media print{
+  .masthead, footer nav{ display:none; }
+  body{ background:#fff; font-size:11pt; }
+  .summary, .callout{ box-shadow:none; }
+  .legal a{ text-decoration:none; }
+  .todo{ background:none; border:1px dashed #000; }
+}
