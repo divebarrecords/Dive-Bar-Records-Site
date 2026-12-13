@@ -330,6 +330,11 @@ body::before{
 .email-block input:focus{ outline:3px solid var(--gold); outline-offset:1px; }
 .email-hint{ font-size:0.76rem; line-height:1.4; margin:-4px 0 0; }
 .email-hint button{ font:inherit; font-weight:700; text-decoration:underline; background:none; border:0; color:var(--ink); cursor:pointer; padding:0; }
+.terms-check{ display:flex; align-items:flex-start; gap:10px; margin:0 0 8px; font-size:0.78rem; line-height:1.45; cursor:pointer; }
+.terms-check input{ flex:0 0 auto; width:18px; height:18px; margin-top:1px; accent-color:var(--ink); cursor:pointer; }
+.terms-check input:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+.terms-check a, .data-note a{ font-weight:700; text-decoration:underline; }
+.data-note{ font-size:0.72rem; line-height:1.4; margin:0 0 16px; opacity:0.85; }
 .gig-modal button.gig-cta{ margin-bottom:12px; }
 .gig-modal-status{ font-size:0.78rem; min-height:1.3em; color:var(--red); }
 
@@ -515,6 +520,11 @@ footer{
       <input type="email" id="buyerEmail2" autocomplete="off" inputmode="email" maxlength="254" spellcheck="false" autocapitalize="off" required>
       <p class="email-hint" id="emailHint" role="status" aria-live="polite">Your tickets are emailed here, so double-check it.</p>
     </div>
+    <label class="terms-check" for="termsAgree">
+      <input type="checkbox" id="termsAgree">
+      <span id="termsLabel">I agree to the <a href="/terms/#tickets" target="_blank" rel="noopener">Ticket Terms</a> and have read the <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+    </label>
+    <p class="data-note">To complete your order we share your name and email with Stripe (payment) and Resend (email). <a href="/privacy/#flow" target="_blank" rel="noopener">How your data is used</a></p>
     <button class="gig-cta" id="modalContinue" type="button">Continue to payment</button>
     <p class="gig-modal-status" id="modalStatus" role="status" aria-live="polite"></p>
   </div>
@@ -522,6 +532,7 @@ footer{
 
 <footer>
   <div>DIVE BAR RECORDS // EST 2026</div>
+  <div><a href="/privacy/">PRIVACY</a> &nbsp;·&nbsp; <a href="/terms/">TERMS</a></div>
   <div>© ALL RIGHTS RESERVED</div>
 </footer>
 
@@ -660,6 +671,10 @@ const qtyValue = document.getElementById('qtyValue');
 const qtyDown = document.getElementById('qtyDown');
 const qtyUp = document.getElementById('qtyUp');
 const continueBtn = document.getElementById('modalContinue');
+const termsAgree = document.getElementById('termsAgree');
+const termsLabel = document.getElementById('termsLabel');
+// Bump this whenever /terms changes, so each order can be tied to the wording it was placed under.
+const TERMS_VERSION = '2026-12-13';
 
 let activeGig = null;
 let qty = 1;
@@ -727,6 +742,10 @@ function openModal(gigId){
   modalStatus.textContent = '';
   buyerEmail.value = ''; buyerEmail2.value = '';
   emailHint.textContent = isSupport ? 'Your confirmation is emailed here, so double-check it.' : EMAIL_HINT_DEFAULT;
+  termsAgree.checked = false;
+  termsLabel.innerHTML = isSupport
+    ? 'I agree to the <a href="/terms/#support" target="_blank" rel="noopener">Support Terms</a> and have read the <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.'
+    : 'I agree to the <a href="/terms/#tickets" target="_blank" rel="noopener">Ticket Terms</a> and have read the <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.';
   const presets = document.getElementById('qtyPresets');
   if (isSupport){
     presets.innerHTML = [1, 5, 10, 20].map(n => '<button type="button" data-qty="' + n + '">\u00a3' + (activeGig.priceGBP * n) + '</button>').join('');
@@ -773,6 +792,11 @@ continueBtn.addEventListener('click', async () => {
   }
   const email = validateEmailFields();
   if (!email) return;
+  if (!termsAgree.checked) {
+    modalStatus.textContent = 'Please tick the box to agree to the terms before paying.';
+    termsAgree.focus();
+    return;
+  }
   continueBtn.disabled = true;
   continueBtn.textContent = 'One moment…';
   modalStatus.textContent = '';
@@ -785,7 +809,7 @@ continueBtn.addEventListener('click', async () => {
         'apikey': SUPABASE_ANON_KEY,
         'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
       },
-      body: JSON.stringify({ gigId: activeGig.id, quantity: qty, email })
+      body: JSON.stringify({ gigId: activeGig.id, quantity: qty, email, termsAccepted: true, termsVersion: TERMS_VERSION })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.url) {
