@@ -2622,6 +2622,19 @@ document.querySelectorAll('.faq-item').forEach(item => {
 
 
 
+// shuffle the photo wall on every load so nobody is always first
+(function(){
+  const wall = document.querySelector('.photo-wall');
+  if (!wall) return;
+  const prints = [...wall.children];
+  for (let i = prints.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [prints[i], prints[j]] = [prints[j], prints[i]];
+  }
+  wall.append(...prints);
+  wall.scrollLeft = 0;   // on phones, start the swipe at whichever is now first
+})();
+
 // no hover on touch screens, so photos turn to colour once they're well in view
 if (window.matchMedia('(hover: none)').matches && 'IntersectionObserver' in window){
   const colour = new IntersectionObserver(entries => {
