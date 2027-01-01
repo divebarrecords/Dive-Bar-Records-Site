@@ -1793,7 +1793,11 @@ body.pre-pop .hero-photo-wrap{ visibility:hidden; opacity:0; }
 /* generous padding: rotated cards, pins and hard shadows would otherwise be clipped by the scroller */
 .upnext-track{
   display:flex; gap:26px; overflow-x:auto; scroll-snap-type:x proximity; scroll-behavior:smooth;
-  padding:26px 14px 30px 8px; margin:0 -8px; scroll-padding-left:8px;
+  /* a scrolling box clips anything outside it, so pad far enough for the card
+     shadows and pull the box back out by the same amount to keep cards in place */
+  --bleed:min(32px, 5vw);
+  padding:26px var(--bleed) 46px; margin:0 calc(-1 * var(--bleed)) -16px;
+  scroll-padding-inline:var(--bleed);
   scrollbar-width:none; -webkit-overflow-scrolling:touch;
 }
 .upnext-track::-webkit-scrollbar{ display:none; }
