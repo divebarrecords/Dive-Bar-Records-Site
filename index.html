@@ -486,12 +486,6 @@ body.hero-lock .hero{
 
 }
 
-@media (min-width:880px){
-  .hero{ justify-items:center; text-align:center; }
-  .hero .logo-composition{ justify-content:center; }
-  .hero .hero-sub{ margin-left:auto; margin-right:auto; text-align:left; }
-}
-
 .hero > div:not(.blob):not(.spotlight){ position:relative; z-index:1; }
 
 .logo-composition{
@@ -656,9 +650,10 @@ body.pre-pop .click-prompt{
 
 .click-arrow-mobile{ display:none; }
 
-@media(max-width:680px){
+@media (max-width:680px), (min-width:880px){
 
   /* there is no room beside the bottle on a phone, but there is plenty of
+     (on desktop it would drag the centred logo off balance) but there is
      empty space above it (the hero is vertically centred while the gate
      is up). So the note sits up there, top-right of the bottle, with a
      short arrow dropping down onto the cap. It is absolutely positioned
@@ -895,6 +890,17 @@ body.pre-pop > *:not(.hero):not(.spotlight):not(.rel-modal){ visibility:hidden; 
     border-left-width:3px;
   }
 
+}
+
+/* desktop: everything sits on one centre line */
+@media (min-width:880px){
+  .hero{ justify-items:center; text-align:center; }
+  /* the bottle art has empty space on its right, so nudge the lockup
+     across until what you can see is centred */
+  .hero .logo-composition{ justify-content:center; flex-wrap:nowrap; left:calc(var(--bottle-h) * 0.09); }
+  .hero-tag::after{ content:" «"; color:var(--red); }
+  .hero-sub{ max-width:470px; margin-left:auto; margin-right:auto; border-left:0; padding-left:0; text-wrap:balance; }
+  .hero-sub::before{ content:""; display:block; width:56px; height:4px; margin:0 auto 16px; border-radius:2px; background:var(--gold); }
 }
 
 /* ---- photo wall: taped prints between the manifesto and What We Do ---- */
