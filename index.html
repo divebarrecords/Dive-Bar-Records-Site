@@ -1778,7 +1778,8 @@ body.pre-pop > *:not(.hero):not(.spotlight):not(.rel-modal){ visibility:hidden; 
 .upnext-card:nth-child(3n+1){ transform:rotate(-1.8deg); box-shadow:4px 5px 0 var(--red), 0 14px 24px rgba(24,38,34,0.18); }
 .upnext-card:nth-child(3n+2){ transform:rotate(1.3deg); }
 .upnext-card:nth-child(3n+3){ transform:rotate(-0.8deg); box-shadow:4px 5px 0 var(--gold), 0 14px 24px rgba(24,38,34,0.18); }
-.upnext-card:hover, .upnext-card:focus-visible{ transform:rotate(0deg) translateY(-5px); }
+.upnext-card:focus-visible{ transform:rotate(0deg) translateY(-5px); }
+@media (hover:hover){ .upnext-card:hover{ transform:rotate(0deg) translateY(-5px); } }
 .upnext-card:focus-visible{ outline:3px solid var(--gold); outline-offset:3px; }
 .upnext-card::before{
   content:""; position:absolute; top:-7px; left:50%; transform:translateX(-50%);
@@ -1830,14 +1831,14 @@ a.nav-releases[hidden]{ display:none !important; }
 
 /* whole card opens the release pop-up: the title button is stretched over it */
 .rel-card{ cursor:pointer; }
-.rel-card:focus-within{ transform:rotate(0deg) translateY(-5px); }
+.rel-card:has(.rel-open:focus-visible){ transform:rotate(0deg) translateY(-5px); outline:3px solid var(--gold); outline-offset:3px; }
 .rel-open{ all:unset; cursor:pointer; }
-.rel-open::after{ content:""; position:absolute; inset:0; border-radius:inherit; }
-.rel-open:focus-visible::after{ outline:3px solid var(--gold); outline-offset:3px; }
 .rel-more{ opacity:0.7; }
-.rel-card .upnext-foot a.go{ position:relative; z-index:1; text-decoration:none; }
+.rel-card .upnext-foot a.go{ text-decoration:none; }
 
+dialog.rel-modal[open]{ position:fixed; }
 .rel-modal{
+  position:fixed; inset:0;
   width:min(860px, calc(100% - 32px)); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);
   margin:auto; padding:0; overflow:auto; overscroll-behavior:contain;
   color:var(--ink); background:var(--paper2);
@@ -2321,11 +2322,6 @@ window.addEventListener('pageshow', function(){
   <div class="upnext-track" id="relTrack" tabindex="0" role="region" aria-label="Upcoming releases"><!-- rendered from Supabase below --></div>
 </section>
 
-<!-- release pop-up: must stay a direct child of <body>, outside the (sometimes hidden) releases section -->
-<dialog class="rel-modal" id="relModal" aria-labelledby="relModalTitle">
-  <button type="button" class="rel-close" aria-label="Close">×</button>
-  <div class="rel-modal-body"></div>
-</dialog>
 <section class="corkboard" id="roster">
 
   <div class="eyebrow reveal">Roster</div>
@@ -3831,6 +3827,12 @@ if (logoComposition){
 })();
 </script>
 
+<!-- release pop-up: must stay a direct child of <body>, outside every wrapper: .paper-block forces its children to position:relative -->
+<dialog class="rel-modal" id="relModal" aria-labelledby="relModalTitle">
+  <button type="button" class="rel-close" aria-label="Close">×</button>
+  <div class="rel-modal-body"></div>
+</dialog>
+
 <script>
 // ============================================================
 // UPCOMING RELEASES - managed from /admin (Supabase `releases` table).
@@ -3939,8 +3941,9 @@ if (logoComposition){
   }
 
   track.addEventListener('click', e => {
-    const btn = e.target.closest('.rel-open');
-    if (!btn) return;
+    const tapped = e.target.closest('.rel-card');
+    if (!tapped || e.target.closest('a')) return;   // the Listen link goes straight out
+    const btn = tapped.querySelector('.rel-open');
     history.pushState({ relPopup: true }, '', HASH + btn.dataset.slug);
     show(known.get(btn.dataset.slug));
   });
@@ -4003,6 +4006,7 @@ if (logoComposition){
   load().then(sync);
 })();
 </script>
+
 
 </body>
 
