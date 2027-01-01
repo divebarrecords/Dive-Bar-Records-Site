@@ -764,7 +764,7 @@ body.pre-pop .spotlight{
 
 body > *:not(.hero):not(.spotlight){ transition:opacity 0.6s ease; }
 
-body.pre-pop > *:not(.hero):not(.spotlight){ visibility:hidden; opacity:0; }
+body.pre-pop > *:not(.hero):not(.spotlight):not(.rel-modal){ visibility:hidden; opacity:0; }
 
 .hero-photo-wrap{ transition:opacity 0.6s ease; }
 
@@ -1859,6 +1859,45 @@ body.pre-pop .hero-photo-wrap{ visibility:hidden; opacity:0; }
 .upnext-date .when{ font-family:"plunct", sans-serif; font-size:1.3rem; line-height:1.1; }
 a.nav-releases[hidden]{ display:none !important; }
 
+/* whole card opens the release pop-up: the title button is stretched over it */
+.rel-card{ cursor:pointer; }
+.rel-card:focus-within{ transform:rotate(0deg) translateY(-5px); }
+.rel-open{ all:unset; cursor:pointer; }
+.rel-open::after{ content:""; position:absolute; inset:0; border-radius:inherit; }
+.rel-open:focus-visible::after{ outline:3px solid var(--gold); outline-offset:3px; }
+.rel-more{ opacity:0.7; }
+.rel-card .upnext-foot a.go{ position:relative; z-index:1; text-decoration:none; }
+
+.rel-modal{
+  width:min(860px, calc(100% - 32px)); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);
+  margin:auto; padding:0; overflow:auto; overscroll-behavior:contain;
+  color:var(--ink); background:var(--paper2);
+  border:2px solid var(--ink); border-radius:32px 10px 28px 12px / 12px 30px 10px 32px;
+  box-shadow:8px 9px 0 var(--ink);
+}
+.rel-modal::backdrop{ background:rgba(24,38,34,0.75); }
+html:has(.rel-modal[open]){ overflow:hidden; }
+.rel-close{
+  position:sticky; top:12px; float:right; margin:12px 12px 0 0; z-index:2;
+  width:38px; height:38px; border-radius:50%; border:2px solid var(--ink);
+  background:var(--paper); color:var(--ink); font-size:1.3rem; line-height:1; cursor:pointer;
+}
+.rel-modal-body{ clear:both; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px; padding:8px 28px 30px; }
+.rel-modal-body .rel-cover{ margin:0; align-self:start; }
+.rel-modal h2{ font-family:"plunct", sans-serif; font-size:2.2rem; line-height:1.1; margin-bottom:4px; overflow-wrap:anywhere; }
+.rel-modal .rel-artist{ font-size:0.9rem; margin-bottom:12px; }
+.rel-full{ font-size:0.95rem; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; margin-bottom:20px; }
+.rel-actions{ display:flex; flex-wrap:wrap; gap:10px; }
+.rel-actions a, .rel-actions button{
+  font-family:'Freya', system-ui, sans-serif; font-weight:700; font-size:0.75rem; letter-spacing:1px; text-transform:uppercase;
+  padding:10px 16px; border:2px solid var(--ink); border-radius:999px; cursor:pointer; text-decoration:none;
+  background:transparent; color:var(--ink);
+}
+.rel-actions a{ background:var(--ink); color:var(--paper); }
+@media (max-width: 680px){
+  .rel-modal-body{ grid-template-columns:minmax(0,1fr); gap:18px; padding:8px 20px 24px; }
+}
+
 /* ---- ROSTER ---- */
 
 .corkboard{ padding:70px 5% 40px; position:relative; }
@@ -2348,6 +2387,12 @@ window.addEventListener('pageshow', function(){
   </div>
   <div class="upnext-track" id="relTrack" tabindex="0" role="region" aria-label="Upcoming releases"><!-- rendered from Supabase below --></div>
 </section>
+
+<!-- release pop-up: must stay a direct child of <body>, outside the (sometimes hidden) releases section -->
+<dialog class="rel-modal" id="relModal" aria-labelledby="relModalTitle">
+  <button type="button" class="rel-close" aria-label="Close">×</button>
+  <div class="rel-modal-body"></div>
+</dialog>
 <section class="corkboard" id="roster">
 
   <div class="eyebrow reveal">Roster</div>
@@ -3884,9 +3929,12 @@ if (logoComposition){
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 
-  function card(r){
-    const link = safeUrl(r.link_url);
-    const cover = safeUrl(r.cover_url);
+  // shareable address for each release: /#release/artist-title
+  const slugify = v => String(v || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const slugOf = r => slugify(r.artist + ' ' + r.title) || r.id;
+
+  function dateHtml(r){
     let when;
     if (r.release_date){
       const d = new Date(r.release_date + 'T00:00:00');
@@ -3894,24 +3942,108 @@ if (logoComposition){
     } else {
       when = '<span class="when">' + esc(r.date_note || 'Date TBA') + '</span>';
     }
+    return '<div class="upnext-date">' + when + '</div>';
+  }
+
+  function coverHtml(r){
+    const cover = safeUrl(r.cover_url);
     const initials = String(r.artist || r.title || '?').trim().slice(0, 2).toUpperCase();
-    const media = cover
+    return cover
       ? '<div class="rel-cover"><img src="' + esc(cover) + '" alt="Cover art for ' + esc(r.title) + '" loading="lazy"></div>'
       : '<div class="rel-cover is-blank" aria-hidden="true"><span>' + esc(initials) + '</span></div>';
-    const foot = link
-      ? '<div class="upnext-foot"><span></span><span class="go">' + esc(r.link_label || 'Listen →') + '</span></div>'
+  }
+
+  const typeHtml = r => '<div class="rel-type">' + esc(TYPES[r.release_type] || 'Release') + '</div>';
+  const linkHtml = (r, cls) => {
+    const link = safeUrl(r.link_url);
+    return link
+      ? '<a class="' + cls + '" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.link_label || 'Listen →') + '</a>'
       : '';
-    const inner = media
-      + '<div class="rel-type">' + esc(TYPES[r.release_type] || 'Release') + '</div>'
-      + '<div class="upnext-date">' + when + '</div>'
-      + '<h3>' + esc(r.title) + '</h3>'
+  };
+
+  function card(r){
+    return '<div class="upnext-card rel-card">'
+      + coverHtml(r)
+      + typeHtml(r)
+      + dateHtml(r)
+      + '<h3><button type="button" class="rel-open" aria-haspopup="dialog" data-slug="' + esc(slugOf(r)) + '">' + esc(r.title) + '</button></h3>'
       + '<div class="rel-artist">' + esc(r.artist) + '</div>'
       + (r.description ? '<div class="rel-desc">' + esc(r.description) + '</div>' : '')
-      + foot;
-    return link
-      ? '<a class="upnext-card rel-card" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>'
-      : '<div class="upnext-card rel-card">' + inner + '</div>';
+      + '<div class="upnext-foot"><span class="rel-more" aria-hidden="true">More info</span>' + linkHtml(r, 'go') + '</div>'
+      + '</div>';
   }
+
+  // ---- pop-up ----
+  const modal = document.getElementById('relModal');
+  const modalBody = modal.querySelector('.rel-modal-body');
+  const known = new Map();          // slug -> release
+  const HASH = '#release/';
+  const FIELDS = 'select=id,title,artist,release_type,release_date,date_note,description,cover_url,link_url,link_label';
+
+  async function fetchReleases(filter){
+    const res = await fetch(SUPABASE_URL + '/rest/v1/releases?' + FIELDS + '&published=eq.true' + filter, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  function show(r){
+    modalBody.innerHTML = coverHtml(r)
+      + '<div>' + typeHtml(r) + dateHtml(r)
+      + '<h2 id="relModalTitle">' + esc(r.title) + '</h2>'
+      + '<div class="rel-artist">' + esc(r.artist) + '</div>'
+      + (r.description ? '<p class="rel-full">' + esc(r.description) + '</p>' : '')
+      + '<div class="rel-actions">' + linkHtml(r, 'rel-go') + '<button type="button" class="rel-share">Copy link</button></div>'
+      + '</div>';
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+  }
+
+  // make the pop-up match the address bar (direct links, back/forward)
+  async function sync(){
+    const hash = location.hash;
+    if (!hash.startsWith(HASH)){ if (modal.open) modal.close(); return; }
+    const slug = hash.slice(HASH.length);
+    if (!known.has(slug)){
+      // not in the carousel (e.g. already released) - old shared links should still work
+      try {
+        (await fetchReleases('&order=created_at.desc')).forEach(r => { if (!known.has(slugOf(r))) known.set(slugOf(r), r); });
+      } catch (err) { return; }
+    }
+    if (location.hash === hash && known.has(slug)) show(known.get(slug));
+  }
+
+  track.addEventListener('click', e => {
+    const btn = e.target.closest('.rel-open');
+    if (!btn) return;
+    history.pushState({ relPopup: true }, '', HASH + btn.dataset.slug);
+    show(known.get(btn.dataset.slug));
+  });
+
+  modal.addEventListener('click', e => {
+    // a click whose target is the dialog itself landed on the backdrop
+    if (e.target === modal || e.target.closest('.rel-close')){ modal.close(); return; }
+    const share = e.target.closest('.rel-share');
+    if (share){
+      navigator.clipboard.writeText(location.href)
+        .then(() => { share.textContent = 'Link copied'; })
+        .catch(() => { share.textContent = 'Copy it from the address bar'; });
+    }
+  });
+
+  modal.addEventListener('close', () => {
+    if (!location.hash.startsWith(HASH)) return;
+    if (history.state && history.state.relPopup) history.back();
+    else history.replaceState(null, '', location.pathname + location.search);
+  });
+
+  // the bottle-cap intro blocks scrolling on window; let the pop-up still scroll
+  ['wheel', 'touchmove', 'keydown'].forEach(type =>
+    modal.addEventListener(type, e => e.stopPropagation(), { passive: true }));
+
+  window.addEventListener('popstate', sync);
+  window.addEventListener('hashchange', sync);
 
   function updateArrows(){
     const overflowing = track.scrollWidth > track.clientWidth + 4;
@@ -3931,17 +4063,11 @@ if (logoComposition){
 
   async function load(){
     const today = new Date().toISOString().slice(0, 10);
-    const qs = 'select=id,title,artist,release_type,release_date,date_note,description,cover_url,link_url,link_label'
-      + '&published=eq.true'
-      + '&or=(release_date.is.null,release_date.gte.' + today + ')'
-      + '&order=release_date.asc.nullslast,created_at.asc&limit=12';
     try {
-      const res = await fetch(SUPABASE_URL + '/rest/v1/releases?' + qs, {
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const rows = await res.json();
+      const rows = await fetchReleases('&or=(release_date.is.null,release_date.gte.' + today + ')'
+        + '&order=release_date.asc.nullslast,created_at.asc&limit=12');
       if (!rows.length) return;
+      rows.forEach(r => known.set(slugOf(r), r));
       track.innerHTML = rows.map(card).join('');
       section.hidden = false;
       document.querySelectorAll('a.nav-releases').forEach(a => { a.hidden = false; });
@@ -3950,7 +4076,7 @@ if (logoComposition){
       /* leave the section hidden */
     }
   }
-  load();
+  load().then(sync);
 })();
 </script>
 
